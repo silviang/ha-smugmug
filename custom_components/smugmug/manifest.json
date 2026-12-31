@@ -1,0 +1,14 @@
+{
+  "domain": "smugmug",
+  "name": "SmugMug",
+  "categories": ["productivity_information.documents_photos"],
+  "codeowners": ["@silviang"],
+  "config_flow": true,
+  "dependencies": ["http", "media_source"],
+  "documentation": "https://github.com/silviang/ha-smugmug",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/silviang/ha-smugmug/issues",
+  "requirements": ["oauthlib>=3.2.2"],
+  "version": "0.1.0"
+}

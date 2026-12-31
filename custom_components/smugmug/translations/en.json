@@ -1,0 +1,66 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect SmugMug",
+        "description": "Home Assistant needs an API key of your own. [Request one from SmugMug]({api_key_url}) while signed in to your account, then copy the key and the secret here.",
+        "data": {
+          "api_key": "API key",
+          "api_secret": "API secret"
+        }
+      },
+      "authorize": {
+        "title": "Allow access to your photos",
+        "description": "1. [Open SmugMug]({authorize_url}) and allow access. Home Assistant only asks to read.\n2. SmugMug shows a six-digit code. Enter it here.",
+        "data": {
+          "code": "Six-digit code"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "SmugMug did not answer as expected. Try again.",
+      "invalid_auth": "SmugMug did not accept this API key and secret.",
+      "invalid_code": "SmugMug did not accept the code. Open the link again to get a new one."
+    },
+    "abort": {
+      "already_configured": "This SmugMug account is already connected.",
+      "reauth_successful": "You are signed in to SmugMug again.",
+      "wrong_account": "You signed in to a different SmugMug account. Sign in to the one you connected before."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Photo shape",
+        "data": {
+          "picture_shape": "Shape of the photos"
+        },
+        "data_description": {
+          "picture_shape": "The TV shape is 3840 × 2160. Landscape photos are cropped a little to fill the screen. Portrait photos are shown whole on a black background."
+        }
+      }
+    }
+  },
+  "selector": {
+    "picture_shape": {
+      "options": {
+        "original": "Original shape",
+        "tv": "Fit to a 16:9 TV"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not get this from SmugMug: {error}"
+    },
+    "not_connected": {
+      "message": "This SmugMug account is not connected."
+    },
+    "sign_in_expired": {
+      "message": "SmugMug no longer accepts the sign-in. Sign in again under Settings > Devices & services."
+    },
+    "unknown_item": {
+      "message": "This is not a SmugMug folder, gallery or photo."
+    }
+  }
+}
