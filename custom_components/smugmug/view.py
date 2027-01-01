@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from http import HTTPStatus
 import logging
 import re
@@ -13,7 +14,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 
 from .api import SmugMugAuthError, SmugMugError, SmugMugNotFoundError
-from .const import CONF_PICTURE_SHAPE, DOMAIN, SHAPE_ORIGINAL, SHAPE_TV
+from .const import CONF_PICTURE_SHAPE, DOMAIN, SHAPE_ORIGINAL, SHAPE_TV_BLUR
 from .models import SmugMugConfigEntry
 from .picture import fit_to_tv
 
@@ -34,7 +35,7 @@ def async_get_loaded_entry(
 
 def shows_tv_shape(entry: SmugMugConfigEntry) -> bool:
     """Return whether the photos of this account are fitted to a TV."""
-    return entry.options.get(CONF_PICTURE_SHAPE, SHAPE_ORIGINAL) == SHAPE_TV
+    return entry.options.get(CONF_PICTURE_SHAPE, SHAPE_ORIGINAL) != SHAPE_ORIGINAL
 
 
 class SmugMugPhotoView(HomeAssistantView):
@@ -73,8 +74,9 @@ class SmugMugPhotoView(HomeAssistantView):
                 content = await client.async_download(file.url)
                 mime_type = file.mime_type
                 if shows_tv_shape(entry):
+                    blur = entry.options[CONF_PICTURE_SHAPE] == SHAPE_TV_BLUR
                     content = await self._hass.async_add_executor_job(
-                        fit_to_tv, content
+                        partial(fit_to_tv, content, blur=blur)
                     )
                     mime_type = "image/jpeg"
         except SmugMugAuthError as err:

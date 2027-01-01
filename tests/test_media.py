@@ -67,7 +67,12 @@ async def test_large_gallery(
 
 
 @pytest.mark.parametrize(
-    ("options", "size"), [({}, (3840, 2560)), ({"picture_shape": "tv"}, TV_SIZE)]
+    ("options", "size"),
+    [
+        ({}, (3840, 2560)),
+        ({"picture_shape": "tv"}, TV_SIZE),
+        ({"picture_shape": "tv_blur"}, TV_SIZE),
+    ],
 )
 async def test_show_photo(
     hass: HomeAssistant,
@@ -224,6 +229,24 @@ async def test_unload(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
         await async_browse_media(hass, ROOT)
 
 
+async def test_photo_shape_select(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
+    """Choose the shape with the selector, and follow the options."""
+    [select] = hass.states.async_entity_ids("select")
+    assert hass.states.get(select).state == "original"
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": select, "option": "tv_blur"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert loaded.options == {"picture_shape": "tv_blur"}
+    assert hass.states.get(select).state == "tv_blur"
+    hass.config_entries.async_update_entry(loaded, options={"picture_shape": "tv"})
+    await hass.async_block_till_done()
+    assert hass.states.get(select).state == "tv"
+
+
 def test_fit_to_tv() -> None:
     """Fill the screen with landscape photos, keep portrait photos whole."""
     landscape = Image.open(BytesIO(fit_to_tv(jpeg(1500, 1000))))
@@ -233,6 +256,20 @@ def test_fit_to_tv() -> None:
     assert portrait.size == TV_SIZE
     assert portrait.getpixel((5, 5))[0] < 20
     assert portrait.getpixel((1920, 5))[0] > 200
+
+
+@pytest.mark.parametrize(("width", "height"), [(1000, 1500), (1000, 1000)])
+def test_fit_to_tv_blurred(width: int, height: int) -> None:
+    """Put photos that are not landscape on a darker copy of themselves."""
+    photo = jpeg(width, height)
+    fitted = Image.open(BytesIO(fit_to_tv(photo, blur=True)))
+    assert fitted.size == TV_SIZE
+    whole = fitted.getpixel((1920, 1080))[0]
+    assert whole > 200
+    for x in (5, 3834):
+        assert 50 < fitted.getpixel((x, 1080))[0] < whole - 50
+    landscape = jpeg(1500, 1000)
+    assert fit_to_tv(landscape, blur=True) == fit_to_tv(landscape)
 
 
 async def test_only_smugmug_hosts() -> None:

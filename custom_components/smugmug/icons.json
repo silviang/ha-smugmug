@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "select": {
+      "photo_shape": {
+        "default": "mdi:image-size-select-large"
+      }
+    }
+  }
+}

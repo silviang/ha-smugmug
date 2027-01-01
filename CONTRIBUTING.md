@@ -37,7 +37,7 @@ release, copy `custom_components/smugmug` to a test installation and check that:
 - [ ] you can sign in with a new API key and code;
 - [ ] a public, an unlisted and a private gallery open and show previews;
 - [ ] a landscape and a portrait photo open in full;
-- [ ] both photo shapes work;
+- [ ] all photo shapes work, from the options and from the selector;
 - [ ] a wrong code shows an error and a new link;
 - [ ] everything still works after a restart.
 
@@ -49,6 +49,7 @@ release, copy `custom_components/smugmug` to a test installation and check that:
 | `config_flow.py` | Sign-in, signing in again, and options |
 | `media_source.py` | Shows folders, galleries and photos under Media |
 | `view.py` | Passes pictures on to signed-in users |
+| `select.py` | Chooses the photo shape from a dashboard |
 | `picture.py` | Fits photos to a 16:9 screen |
 
 ## Publish a release

@@ -101,8 +101,9 @@ You also need the
 [Samsung The Frame](https://github.com/roquerodrigo/ha-samsung-frame)
 integration, which is a separate project.
 
-1. In the options of the SmugMug integration, choose
-   [**Fit to a 16:9 TV**](#options).
+1. In the options of the SmugMug integration, choose one of the two
+   [**Fit to a 16:9 TV**](#options) shapes. A TV can refuse to show a photo of
+   another shape when you also choose a matte.
 2. Go to **Tools > Actions** and choose **Samsung The Frame: Upload artwork**.
 3. Pick your TV. Under **Image**, open **SmugMug** and pick a photo.
 4. Under **Name**, enter `SmugMug`. Uploads with the same name replace each
@@ -149,7 +150,11 @@ Go to **Settings > Devices & services > SmugMug** and select **Configure**.
 | Shape of the photos | What you get |
 |---|---|
 | Original shape (default) | The photo as it is, up to 3840 pixels on its longest side. |
-| Fit to a 16:9 TV | A JPEG of 3840 × 2160 pixels. Landscape photos are cropped a little to fill the screen. Portrait and square photos are shown whole on black. |
+| Fit to a 16:9 TV, black background | A JPEG of 3840 × 2160 pixels. Landscape photos are cropped a little to fill the screen. Portrait and square photos are shown whole on black. |
+| Fit to a 16:9 TV, blurred background | The same, but portrait and square photos are shown on a blurred, slightly darker copy of themselves. |
+
+The same choice is available as the **Photo shape** selector of your account, so
+you can put it on a dashboard or change it in an automation.
 
 Previews in the media browser always keep the shape SmugMug gives them.
 

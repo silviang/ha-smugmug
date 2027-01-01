@@ -119,6 +119,6 @@ async def test_options(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     """Choose the TV shape."""
     result = await hass.config_entries.options.async_init(loaded.entry_id)
     await hass.config_entries.options.async_configure(
-        result["flow_id"], {"picture_shape": "tv"}
+        result["flow_id"], {"picture_shape": "tv_blur"}
     )
-    assert loaded.options == {"picture_shape": "tv"}
+    assert loaded.options == {"picture_shape": "tv_blur"}

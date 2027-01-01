@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ACCESS_TOKEN, CONF_API_KEY
+from homeassistant.const import CONF_ACCESS_TOKEN, CONF_API_KEY, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
@@ -14,6 +13,8 @@ from .api import SmugMugAuthError, SmugMugClient, SmugMugError, Token
 from .const import CONF_ACCESS_TOKEN_SECRET, CONF_API_SECRET, DOMAIN
 from .models import SmugMugConfigEntry, SmugMugData
 from .view import SmugMugPhotoView
+
+PLATFORMS = [Platform.SELECT]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -45,9 +46,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmugMugConfigEntry) -> b
             translation_placeholders={"error": str(err)},
         ) from err
     entry.runtime_data = SmugMugData(client, account)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: SmugMugConfigEntry) -> bool:
     """Disconnect from a SmugMug account."""
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

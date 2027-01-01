@@ -36,7 +36,7 @@
           "picture_shape": "Shape of the photos"
         },
         "data_description": {
-          "picture_shape": "The TV shape is 3840 × 2160. Landscape photos are cropped a little to fill the screen. Portrait photos are shown whole on a black background."
+          "picture_shape": "The TV shape is 3840 × 2160. Landscape photos are cropped a little to fill the screen. Portrait and square photos are shown whole, on black or on a blurred copy of the photo."
         }
       }
     }
@@ -45,7 +45,20 @@
     "picture_shape": {
       "options": {
         "original": "Original shape",
-        "tv": "Fit to a 16:9 TV"
+        "tv": "Fit to a 16:9 TV, black background",
+        "tv_blur": "Fit to a 16:9 TV, blurred background"
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "photo_shape": {
+        "name": "Photo shape",
+        "state": {
+          "original": "Original shape",
+          "tv": "Fit to a 16:9 TV, black background",
+          "tv_blur": "Fit to a 16:9 TV, blurred background"
+        }
       }
     }
   },
