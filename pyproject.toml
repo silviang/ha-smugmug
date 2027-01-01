@@ -3,7 +3,13 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
 # Home Assistant installs its httpx alias before respx may be imported.
-addopts = ["-p", "no:respx"]
+addopts = [
+    "-p",
+    "no:respx",
+    "--cov=custom_components/smugmug",
+    "--cov-report=term-missing",
+    "--cov-fail-under=90",
+]
 
 [tool.ruff]
 target-version = "py314"

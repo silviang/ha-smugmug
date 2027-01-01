@@ -7,6 +7,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
 from http import HTTPStatus
+import logging
 import time
 from typing import Any
 from urllib.parse import parse_qs, quote, urlencode
@@ -14,6 +15,8 @@ from urllib.parse import parse_qs, quote, urlencode
 import aiohttp
 from oauthlib.oauth1 import Client as OAuth1Client
 from yarl import URL
+
+_LOGGER = logging.getLogger(__name__)
 
 API_ORIGIN = "https://api.smugmug.com"
 OAUTH_ORIGIN = "https://secure.smugmug.com/services/oauth/1.0a"
@@ -366,6 +369,8 @@ class SmugMugClient:
                 headers={**headers, "Accept": "application/json"},
                 timeout=REQUEST_TIMEOUT,
             ) as response:
+                # Only the path: it has no keys or tokens in it.
+                _LOGGER.debug("%s: HTTP %s", URL(url).path, response.status)
                 if response.status == HTTPStatus.UNAUTHORIZED:
                     raise SmugMugAuthError("HTTP 401")
                 if response.status in (HTTPStatus.FORBIDDEN, HTTPStatus.NOT_FOUND):
@@ -420,6 +425,11 @@ class SmugMugClient:
                     url, headers=headers, allow_redirects=allow_redirects
                 ) as response,
             ):
+                _LOGGER.debug(
+                    "Picture (%s): HTTP %s",
+                    "signed" if headers else "not signed",
+                    response.status,
+                )
                 if response.status in (
                     HTTPStatus.UNAUTHORIZED,
                     HTTPStatus.FORBIDDEN,

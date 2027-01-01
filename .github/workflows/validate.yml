@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -32,4 +34,4 @@ jobs:
           python-version: "3.14"
       - run: pip install -r requirements_test.txt
       - run: ruff check . && ruff format --check .
-      - run: pytest -q
+      - run: pytest

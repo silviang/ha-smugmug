@@ -1,13 +1,18 @@
 """Test browsing and showing photos."""
 
 from io import BytesIO
+from pathlib import Path
+import re
+from unittest.mock import patch
 
 from PIL import Image
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 from pytest_homeassistant.typing import ClientSessionGenerator
+import yaml
 
 from custom_components.smugmug.api import SmugMugClient, SmugMugError, is_smugmug_url
+from custom_components.smugmug.const import DOMAIN
 from custom_components.smugmug.picture import TV_SIZE, fit_to_tv
 from homeassistant.components.media_player import BrowseError
 from homeassistant.components.media_player.browse_media import (
@@ -18,7 +23,10 @@ from homeassistant.components.media_source import (
     async_browse_media,
     async_resolve_media,
 )
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.setup import async_setup_component
 
 from .fake_smugmug import FakeSmugMug, jpeg
 
@@ -112,6 +120,101 @@ async def test_errors(
         await async_browse_media(hass, f"{ROOT}/silvi/node/fold1")
     await hass.async_block_till_done()
     assert len(hass.config_entries.flow.async_progress()) == 1
+
+
+async def test_smugmug_down(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    smugmug: FakeSmugMug,
+    loaded: MockConfigEntry,
+) -> None:
+    """Report problems of SmugMug without asking to sign in again."""
+    client = await hass_client()
+    smugmug.broken = True
+    with pytest.raises(BrowseError, match="HTTP 500"):
+        await async_browse_media(hass, f"{ROOT}/silvi/album/alb1")
+    with pytest.raises(Unresolvable, match="HTTP 500"):
+        await async_resolve_media(hass, f"{ROOT}/silvi/image/img1-0", None)
+    response = await client.get("/api/smugmug/silvi/img1-0/photo")
+    assert response.status == 502
+    assert not hass.config_entries.flow.async_progress()
+
+
+async def test_starts_without_smugmug(
+    hass: HomeAssistant, smugmug: FakeSmugMug, entry: MockConfigEntry
+) -> None:
+    """Try again later when SmugMug has problems while Home Assistant starts."""
+    smugmug.broken = True
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_access_withdrawn(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    smugmug: FakeSmugMug,
+    loaded: MockConfigEntry,
+) -> None:
+    """Ask once to sign in again, however many pictures are refused."""
+    client = await hass_client()
+    smugmug.token_ok = False
+    with pytest.raises(Unresolvable):
+        await async_resolve_media(hass, f"{ROOT}/silvi/image/img1-0", None)
+    for size in ("photo", "thumbnail"):
+        response = await client.get(f"/api/smugmug/silvi/img1-0/{size}")
+        assert response.status == 502
+    await hass.async_block_till_done()
+    assert len(hass.config_entries.flow.async_progress()) == 1
+
+
+async def test_two_accounts(
+    hass: HomeAssistant, smugmug: FakeSmugMug, loaded: MockConfigEntry
+) -> None:
+    """Choose the account first when there is more than one."""
+    smugmug.nickname = "emma"
+    second = MockConfigEntry(domain=DOMAIN, unique_id="emma", data=dict(loaded.data))
+    second.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(second.entry_id)
+    root = await async_browse_media(hass, ROOT)
+    assert [child.media_content_id for child in root.children] == [
+        f"{ROOT}/silvi",
+        f"{ROOT}/emma",
+    ]
+    account = await async_browse_media(hass, f"{ROOT}/emma")
+    assert account.children[1].media_content_id == f"{ROOT}/emma/album/alb1"
+
+
+async def test_picture_too_large(smugmug: FakeSmugMug, hass: HomeAssistant) -> None:
+    """Give up on pictures that would fill the memory."""
+    client = SmugMugClient(async_get_clientsession(hass), "a", "b")
+    with (
+        patch("custom_components.smugmug.api.MAX_IMAGE_BYTES", 1024),
+        pytest.raises(SmugMugError, match="too large"),
+    ):
+        await client.async_download(f"{smugmug.origin}/pictures/huge.jpg")
+
+
+async def test_readme_automation(hass: HomeAssistant) -> None:
+    """Run the example automation from the README."""
+    readme = (Path(__file__).parent.parent / "README.md").read_text(encoding="utf-8")
+    [example] = re.findall(r"```yaml\n(alias: .*?)```", readme, re.DOTALL)
+    calls = async_mock_service(hass, "samsung_frame", "upload_artwork")
+    hass.states.async_set("switch.the_frame_art_mode", "on")
+    assert await async_setup_component(
+        hass, "automation", {"automation": yaml.safe_load(example)}
+    )
+    await hass.async_block_till_done()
+    [automation] = hass.states.async_entity_ids("automation")
+    await hass.services.async_call(
+        "automation", "trigger", {"entity_id": automation}, blocking=True
+    )
+    await hass.async_block_till_done()
+    [call] = calls
+    assert call.data["name"] == "SmugMug"
+    assert call.data["image"]["media_content_id"].startswith(f"{ROOT}/")
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": automation}, blocking=True
+    )
 
 
 async def test_unload(hass: HomeAssistant, loaded: MockConfigEntry) -> None:

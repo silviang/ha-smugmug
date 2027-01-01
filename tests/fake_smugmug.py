@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from io import BytesIO
 from types import SimpleNamespace
 
@@ -30,12 +31,23 @@ class FakeSmugMug:
         self.origin = ""
         self.token_ok = True
         self.reject_filters = False
+        self.broken = False
+        self.nickname = "silvi"
         self.photo_count = 3
         self.requests: list[str] = []
-        self.app = web.Application()
+        self.app = web.Application(middlewares=[self._break])
         self.app.router.add_get("/oauth/{step}", self._oauth)
         self.app.router.add_get("/pictures/{name}", self._picture)
         self.app.router.add_get("/{path:.*}", self._api)
+
+    @web.middleware
+    async def _break(
+        self, request: web.Request, handler: Callable
+    ) -> web.StreamResponse:
+        """Answer like a server with problems when asked to."""
+        if self.broken:
+            return web.Response(status=500, text="Internal error")
+        return await handler(request)
 
     def _signed(self, request: web.Request, token: tuple[str, str] | None) -> bool:
         """Check the signature the way SmugMug does."""
@@ -77,6 +89,8 @@ class FakeSmugMug:
 
     async def _picture(self, request: web.Request) -> web.Response:
         name = request.match_info["name"]
+        if name == "huge.jpg":
+            return web.Response(body=b"x" * 2048)
         if name.startswith("private") and not (
             "Authorization" in request.headers and self._signed(request, ACCESS)
         ):
@@ -112,7 +126,7 @@ class FakeSmugMug:
             case "/api/v2!authuser":
                 response = {
                     "User": {
-                        "NickName": "silvi",
+                        "NickName": self.nickname,
                         "Name": "Silvi's Photos",
                         "Uris": {"Node": {"Uri": "/api/v2/node/root1"}},
                     }

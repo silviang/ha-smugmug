@@ -1,0 +1,20 @@
+# Changelog
+
+The version numbers follow [Semantic Versioning](https://semver.org/).
+
+## 0.1.1
+
+- Added a full user guide with pictures, an example automation and help with
+  common problems.
+- Added tests for SmugMug outages, withdrawn access, a second account and very
+  large pictures.
+- Debug logging now lists the answers of SmugMug, without keys or addresses of
+  photos.
+
+## 0.1.0
+
+First version.
+
+- Browse your SmugMug folders, galleries and photos under Media.
+- Includes unlisted and private galleries. Access is read-only.
+- Optional 16:9 shape for TVs.

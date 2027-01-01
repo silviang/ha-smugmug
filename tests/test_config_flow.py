@@ -78,6 +78,43 @@ async def test_sign_in_again(
     assert result["reason"] == "reauth_successful"
 
 
+async def test_sign_in_to_other_account(
+    hass: HomeAssistant, smugmug: FakeSmugMug, loaded: MockConfigEntry
+) -> None:
+    """Keep the connected account when someone else signs in."""
+    loaded.async_start_reauth(hass)
+    await hass.async_block_till_done()
+    [flow] = hass.config_entries.flow.async_progress()
+    smugmug.nickname = "someone-else"
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], KEYS)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"code": CODE}
+    )
+    assert result["reason"] == "wrong_account"
+
+
+async def test_smugmug_down(hass: HomeAssistant, smugmug: FakeSmugMug) -> None:
+    """Let the user try again when SmugMug has problems."""
+    smugmug.broken = True
+    result = await _start(hass, KEYS)
+    assert result["errors"] == {"base": "cannot_connect"}
+
+    smugmug.broken = False
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], KEYS)
+    assert result["step_id"] == "authorize"
+    smugmug.broken = True
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"code": CODE}
+    )
+    assert result["errors"] == {"base": "cannot_connect"}
+
+    smugmug.broken = False
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"code": CODE}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
 async def test_options(hass: HomeAssistant, loaded: MockConfigEntry) -> None:
     """Choose the TV shape."""
     result = await hass.config_entries.options.async_init(loaded.entry_id)
